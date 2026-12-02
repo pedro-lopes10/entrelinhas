@@ -1,0 +1,49 @@
+services:
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: entrelinhas-projeto
+    ports:
+      - "8081:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+
+  api:
+    build: ./api
+    container_name: entrelinhas-projeto-api
+    environment:
+      DB_HOST: db
+      DB_NAME: livora
+      DB_USER: livora
+      DB_PASSWORD: livora123
+    volumes:
+      - ./api:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: livora_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: livora
+      MYSQL_USER: livora
+      MYSQL_PASSWORD: livora123
+      MYSQL_ROOT_PASSWORD: root123
+    ports:
+      - "3308:3306"
+    volumes:
+      - livora_db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "livora", "-plivora123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  livora_db_data:
